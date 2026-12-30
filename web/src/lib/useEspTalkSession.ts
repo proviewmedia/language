@@ -18,7 +18,9 @@ export function useEspTalkSession() {
     };
   }, []);
 
-  const isPro = auth.isPro || state.isPro;
+  // Pro comes only from the signed-in account's profile (set by the Stripe
+  // webhook), never from localStorage, which anyone can edit.
+  const isPro = auth.isPro;
   const completedIds = new Set(state.modules);
   const refresh = () => setState(readEspTalkState());
 

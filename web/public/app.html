@@ -4122,7 +4122,6 @@ function saveState(){
     localStorage.setItem('esptalk_v1',JSON.stringify({
       xp:S.xp,
       name:S.user.name,
-      isPro:S.user.isPro,
       lessons:[...S.completedLessons],
       exams:[...S.completedExams],
       weekly:S.weeklyXP,
@@ -4145,7 +4144,8 @@ function loadState(){
     const d=JSON.parse(raw);
     if(d.name){S.user.name=d.name;}
     if(typeof d.xp==='number'){S.xp=d.xp;}
-    if(d.isPro){S.user.isPro=true;}
+    // Pro is never read from localStorage (anyone can edit it); it comes
+    // only from the signed-in profile, which the Stripe webhook sets.
     if(d.lessons){S.completedLessons=new Set(d.lessons);}
     if(d.exams){S.completedExams=new Set(d.exams);}
     if(d.lessonScores){S.lessonScores=d.lessonScores;}

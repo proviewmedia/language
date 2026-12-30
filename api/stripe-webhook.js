@@ -63,10 +63,26 @@ module.exports = async (req, res) => {
     return;
   }
 
-  if (event.type === 'checkout.session.completed') {
+  // Grant Pro only once the money is in: a completed session can still be
+  // unpaid (delayed methods like bank debits), and those that later succeed
+  // arrive as checkout.session.async_payment_succeeded.
+  const grantable =
+    (event.type === 'checkout.session.completed' && event.data.object.payment_status === 'paid') ||
+    event.type === 'checkout.session.async_payment_succeeded';
+  const isEspTalkPrice = async (sessionId) => {
+    if (!process.env.STRIPE_PRICE_ID) return true;
+    const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/line_items?limit=10`, {
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+    });
+    if (!r.ok) return false;
+    const items = (await r.json()).data || [];
+    return items.some((i) => i.price && i.price.id === process.env.STRIPE_PRICE_ID);
+  };
+
+  if (grantable) {
     const session = event.data.object;
     const userId = session.client_reference_id;
-    if (userId) {
+    if (userId && (await isEspTalkPrice(session.id))) {
       try {
         await fetch(`${process.env.SUPABASE_URL}/rest/v1/profiles`, {
           method: 'POST',
